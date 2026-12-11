@@ -193,7 +193,7 @@ $('exBtn').onclick=async()=>{const miss=bank.filter(q=>!ok(q));if(miss.length&&!
   if(!window.JSZip){$('msg').textContent='壓縮工具沒有載入，請確認網路後重新整理。';return}
   const zip=new JSZip(),used=new Set(bank.filter(q=>!q.file).map(q=>q.img)),out=[];let i=0,fail=[];
   for(const q of bank.filter(ok)){i++;$('msg').textContent=`處理照片 ${i}…`;let img=q.img;
-    if(q.file){let base=(q.name||'photo').replace(/[^\w\u4e00-\u9fff-]+/g,'_').slice(0,40)||'photo',n=base,k=2;while(used.has('photos/'+n+'.jpg'))n=base+'_'+k++;img='photos/'+n+'.jpg';used.add(img);
+    if(q.file){let base='p'+Date.now().toString(36)+'-'+i,n=base,k=2;while(used.has('photos/'+n+'.jpg'))n=base+'_'+k++;img='photos/'+n+'.jpg';used.add(img);
       try{const b=await toJpeg(q.file);zip.file(img,b)}catch(e){fail.push(q.name);continue}}
     out.push({img,lat:+q.lat.toFixed(6),lng:+q.lng.toFixed(6),name:q.name,note:q.note})}
   zip.file('questions.js','window.QUESTIONS = '+JSON.stringify(out,null,2).replace(/</g,'\\u003c')+';\n');
