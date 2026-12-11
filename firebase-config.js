@@ -1,3 +1,9 @@
-// 多人競賽用的 Firebase 設定。
-// 在 Firebase 主控台「專案設定 → 一般 → 你的應用程式」複製 firebaseConfig，貼在下面取代 null。
-window.FIREBASE_CONFIG = null;
+// 多人競賽用的 Firebase 設定（這段放在公開網頁是正常的，安全性由 Firestore 規則控制）。
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBltJNYxOj_bMIKWpLuYIGPAQFKq4MNHOI",
+  authDomain: "geoguesstest0001.firebaseapp.com",
+  projectId: "geoguesstest0001",
+  storageBucket: "geoguesstest0001.firebasestorage.app",
+  messagingSenderId: "260377852623",
+  appId: "1:260377852623:web:22f5e71d1ccb40251615ba"
+};
