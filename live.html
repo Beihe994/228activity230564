@@ -135,7 +135,7 @@ let uid=null,code=null,room=null,players={},answers={},role='player',lastQ=null,
 const params=new URLSearchParams(location.search);
 const maps={};
 function mkMap(id){if(maps[id])return maps[id];const m=L.map(id,{maxBounds:[[20.8,116.8],[27.4,123.4]],maxBoundsViscosity:1,minZoom:6});
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);m.fitBounds(TW);m._lay=L.layerGroup().addTo(m);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);m.setView([23.7,120.9],7);m._lay=L.layerGroup().addTo(m);if(id==='pMap')m.on('click',onPick);
   new ResizeObserver(()=>m.invalidateSize()).observe($(id));maps[id]=m;return m}
 const dot=(ll,col,r=9)=>L.circleMarker(ll,{radius:r,color:'#fff',weight:2,fillColor:col,fillOpacity:1});
 
@@ -183,7 +183,7 @@ function render(){if(!room)return;const st=room.state,q=room.q,n=room.qs.length;
   if(st==='lobby'){show('pWait');$('pwName').textContent=me.name;$('pwCount').textContent=Object.keys(players).length;return}
   const Q=room.qs[q],mine=answers[q+'_'+uid];
   if(st==='question'){if(upQ===q&&!mine){show('pDone');$('pdTitle').textContent='時間到';$('pdSub').textContent='這題沒有送出答案，等待公布…';return}if(mine){show('pDone');$('pdTitle').textContent='已送出';$('pdSub').textContent='等待其他玩家與主持人公布答案…';return}
-    if(!$('pQ').hidden&&$('pqImg').dataset.q==q)return;show('pQ');$('pqTitle').textContent=`第 ${q+1} / ${n} 題`;$('pqImg').src=Q.img;$('pqImg').dataset.q=q;const m=mkMap('pMap');setTimeout(()=>{m.invalidateSize();m.fitBounds(TW)},0);tick();return}
+    if(!$('pQ').hidden&&$('pqImg').dataset.q==q)return;show('pQ');$('pqTitle').textContent=`第 ${q+1} / ${n} 題`;$('pqImg').src=Q.img;$('pqImg').dataset.q=q;const m=mkMap('pMap');requestAnimationFrame(()=>{m.invalidateSize();m.fitBounds(TW)});setTimeout(()=>{m.invalidateSize()},400);tick();return}
   if(st==='reveal'){show('pR');$('prTitle').textContent='答案：'+(Q.name||'未命名地點');$('prNote').textContent=Q.note||'';
     $('prD').textContent=mine?dist(mine.d):'未作答';$('prS').textContent=mine?fmt(mine.score):'0';const r=standings().find(x=>x.id===uid);$('prRank').textContent=r?r.rank+' / '+Object.keys(players).length:'–';
     const m=mkMap('pRMap');m._lay.clearLayers();const a=[Q.lat,Q.lng];dot(a,'#ff5a1f',11).addTo(m._lay);
@@ -219,7 +219,7 @@ $('startBtn').onclick=()=>fs.doc('rooms/'+code).update({state:'question',q:0});
 $('hqEnd').onclick=closeQ;
 $('nextBtn').onclick=()=>{const q=room.q;fs.doc('rooms/'+code).update(q+1<room.qs.length?{state:'question',q:q+1}:{state:'final',ended:TS()})};
 $('newBtn').onclick=()=>{location.href=location.pathname};
-mkMap('pMap').on('click',e=>{if(!room||room.state!=='question')return;guess=[e.latlng.lat,e.latlng.lng];const m=maps.pMap;m._lay.clearLayers();dot(guess,'#1f5fbf').addTo(m._lay);$('pqGo').disabled=false;$('pqHint').textContent='可以再點一次調整'});
+function onPick(e){if(!room||room.state!=='question')return;guess=[e.latlng.lat,e.latlng.lng];const m=maps.pMap;m._lay.clearLayers();dot(guess,'#1f5fbf').addTo(m._lay);$('pqGo').disabled=false;$('pqHint').textContent='可以再點一次調整'}
 $('pqGo').onclick=async()=>{if(!guess||!room||room.state!=='question')return;const q=room.q,Q=room.qs[q],d=km(guess,[Q.lat,Q.lng]);$('pqGo').disabled=true;
   try{await fs.doc(`rooms/${code}/answers/${q}_${uid}`).set({uid,q,lat:guess[0],lng:guess[1],d,score:Math.round(5000*Math.exp(-d/room.scale)),ms:Date.now()-qStart,t:TS()})}
   catch(e){$('pqHint').textContent='送出失敗，請再試一次';$('pqGo').disabled=false}};
