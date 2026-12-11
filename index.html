@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台灣猜猜看</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12151c);--ink:light-dark(#1b1f2a,#eef1f6);--mut:light-dark(#5b6272,#a3abba);--card:light-dark(#f3f5f8,#1b2029);--line:light-dark(#dfe3ea,#2c3340);--acc:#ff5a1f;--blue:#1f5fbf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,.num{font-family:"Big Shoulders Display","Noto Sans TC",sans-serif;font-weight:800}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 20px;border-radius:10px;border:0;cursor:pointer;background:var(--acc);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{background:var(--line);color:var(--mut);cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:40px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.top{display:flex;flex-wrap:wrap;align-items:end;gap:10px 24px;padding:18px max(4vw,16px) 12px;max-width:1400px;margin:auto}
+.top h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0}
+.top p{margin:0;color:var(--mut);flex:1 1 260px}
+.stats{display:flex;gap:22px;align-items:end}
+.stats div{font-size:13px;color:var(--mut)}.stats b{display:block;font-size:30px;line-height:1;color:var(--ink)}
+.game{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;padding:0 max(4vw,16px) 28px;max-width:1400px;margin:auto}
+.view{position:relative;border-radius:14px;overflow:hidden;background:#20242c;aspect-ratio:16/10;box-shadow:0 10px 30px -12px #0006}
+.view img{display:block;width:100%;height:100%;object-fit:cover}
+.view.fit img{object-fit:contain}
+.fitb{position:absolute;right:10px;top:10px;min-height:36px;padding:0 12px;font-size:14px;background:#000a;color:#fff}
+.empty{display:grid;place-items:center;height:100%;color:#cfd5df;text-align:center;padding:24px}
+.side{display:flex;flex-direction:column;gap:10px}
+.map{flex:1;min-height:420px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar span{color:var(--mut);font-size:14px;flex:1 1 150px}
+#res{display:none;background:var(--card);border-radius:14px;padding:16px 18px;border:1px solid var(--line);margin-top:14px}
+#res h2{margin:0 0 4px;font-size:22px;line-height:1.2}
+#res .row{display:flex;gap:24px;flex-wrap:wrap;margin:6px 0 10px}
+#res .row div{font-size:13px;color:var(--mut)}#res .row b{display:block;font-size:28px;line-height:1.1;color:var(--ink)}
+.meter{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.meter i{display:block;height:100%;background:var(--acc);transition:width .7s ease}
+#end{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:2000}
+#end .box{background:var(--bg);border-radius:16px;padding:24px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+#end h2{font-size:40px;line-height:1.05;margin:0 0 4px}
+#end table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:15px}
+#end td{padding:6px 4px 6px 0;border-bottom:1px solid var(--line)}#end td:not(:first-child){text-align:right;white-space:nowrap}
+#ed{display:none;padding:0 max(4vw,16px) 28px;max-width:1400px;margin:auto}
+#ed .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;margin:10px 0 14px}
+.drop.on{border-color:var(--acc);background:var(--card)}
+.drop p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.cards{display:flex;flex-direction:column;gap:10px}
+.pc{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card)}
+.pc.act{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.pc img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:#333}
+.pc .f{display:grid;gap:6px}.pc label{font-size:13px;color:var(--mut)}
+.pc .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pc .row button{min-height:38px;padding:0 12px;font-size:14px}
+.miss{color:#d33;font-size:13px;font-weight:700}.ok{color:var(--mut);font-size:13px}
+#emapWrap{position:sticky;top:12px}#emap{height:min(70vh,560px);flex:none}
+#msg{font-size:14px;color:var(--blue);min-height:1.5em}
+.foot{color:var(--mut);font-size:13px;padding:0 max(4vw,16px) 24px;max-width:1400px;margin:auto}
+@media(max-width:960px){.game{grid-template-columns:minmax(0,1fr)}.map{flex:none;height:48vh;min-height:320px}}
+@media(max-width:860px){#ed .grid{grid-template-columns:minmax(0,1fr)}#emapWrap{position:static;order:-1}#emap{height:42vh}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>台灣猜猜看</h1>
+  <p id="lede">看照片，在台灣地圖上點出它在哪裡。越近分數越高。</p>
+  <div class="stats"><div>回合<b class="num" id="rd">–</b></div><div>總分<b class="num" id="tot">0</b></div><button class="ghost" id="edBtn">編輯題庫</button></div>
+</header>
+
+<main class="game" id="game">
+  <div>
+    <div class="view" id="view"></div>
+    <div id="res" aria-live="polite"></div>
+  </div>
+  <div class="side">
+    <div class="map" id="map"></div>
+    <div class="bar"><span id="hint">點地圖放下標記，可拖曳與縮放。</span><button id="go" disabled>確定猜測</button></div>
+  </div>
+</main>
+
+<section id="ed">
+  <div class="grid">
+    <div>
+      <h2 style="margin:0 0 4px">編輯題庫</h2>
+      <p style="margin:0;color:var(--mut)">加入照片、設定位置，再按「匯出題庫」。點一張卡片後，點右邊地圖就能設定它的位置。</p>
+      <label class="drop" id="drop"><input type="file" id="file" accept="image/*" multiple hidden><button type="button" id="pick">加入照片</button><p>或把照片拖到這裡。有 GPS 資訊的照片會自動填入座標。匯出的照片會縮小並移除 GPS 資料，玩家無法從檔案偷看答案。</p></label>
+      <div id="msg" aria-live="polite"></div>
+      <div class="cards" id="cards"></div>
+    </div>
+    <div id="emapWrap">
+      <div class="map" id="emap"></div>
+      <div class="bar" style="margin-top:10px"><span id="ehint">先在左邊選一張照片。</span><button class="ghost" id="tryBtn">試玩</button><button id="exBtn">匯出題庫</button></div>
+    </div>
+  </div>
+</section>
+
+<div id="end" role="dialog" aria-modal="true"><div class="box" id="endbox"></div></div>
+<p class="foot">地圖 © OpenStreetMap 貢獻者。</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="questions.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+if(!window.L){$('view').innerHTML='<div class="empty"><div>地圖程式沒有載入，請確認網路連線後重新整理。</div></div>';return}
+const TW=[[21.6,117.9],[26.6,122.3]];
+const tiles=()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+function makeMap(id){const m=L.map(id,{maxBounds:[[20.8,116.8],[27.4,123.4]],maxBoundsViscosity:1,minZoom:6,worldCopyJump:false});tiles().addTo(m);m.fitBounds(TW);new ResizeObserver(()=>m.invalidateSize()).observe($(id));return m}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const km=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const fmt=n=>Math.round(n).toLocaleString('zh-TW');
+const dist=d=>d<1?Math.round(d*1000)+' m':d<10?d.toFixed(1)+' km':fmt(d)+' km';
+const ok=q=>q&&isFinite(q.lat)&&isFinite(q.lng)&&q.lat!==null&&q.lng!==null;
+
+/* ---------- 題庫 ---------- */
+let bank=(Array.isArray(window.QUESTIONS)?window.QUESTIONS:[]).filter(q=>q&&q.img).map((q,i)=>({id:'q'+i,img:String(q.img),url:String(q.img),lat:+q.lat,lng:+q.lng,name:String(q.name||''),note:String(q.note||'')}));
+
+/* ---------- 遊戲 ---------- */
+const gmap=makeMap('map');let gLayer=L.layerGroup().addTo(gmap);
+let deck=[],ri=0,total=0,log=[],guess=null,locked=false,scale=60,ROUNDS=5;
+gmap.on('click',e=>{if(locked||!deck.length)return;guess=[e.latlng.lat,e.latlng.lng];gLayer.clearLayers();L.circleMarker(guess,{radius:9,color:'#fff',weight:2,fillColor:'#1f5fbf',fillOpacity:1}).addTo(gLayer);$('go').disabled=false;$('hint').textContent='已放下標記，可再點一次調整。'});
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){const pl=bank.filter(ok);$('end').style.display='none';
+  if(!pl.length){deck=[];$('view').innerHTML='<div class="empty"><div><b>還沒有題目</b><br>按右上角「編輯題庫」加入照片和位置。</div></div>';$('rd').textContent='–';$('tot').textContent='0';$('res').style.display='none';$('go').disabled=true;return}
+  deck=shuffle(pl.slice()).slice(0,5);ROUNDS=deck.length;let D=0;for(const a of pl)for(const b of pl)D=Math.max(D,km([a.lat,a.lng],[b.lat,b.lng]));scale=Math.max(D,50)/10*1.5;
+  ri=0;total=0;log=[];start()}
+function start(){const q=deck[ri];guess=null;locked=false;const v=$('view');v.classList.remove('fit');
+  v.innerHTML='<img alt="猜猜這是哪裡"><button class="fitb" type="button">看完整照片</button>';const img=v.querySelector('img');img.src=q.url;img.onerror=()=>{v.innerHTML='<div class="empty"><div>找不到照片：'+esc(q.img)+'<br>請確認照片放在正確的資料夾。</div></div>'};
+  v.querySelector('.fitb').onclick=e=>{const on=v.classList.toggle('fit');e.target.textContent=on?'填滿畫面':'看完整照片'};
+  $('res').style.display='none';$('go').disabled=true;$('go').textContent='確定猜測';$('hint').textContent='點地圖放下標記，可拖曳與縮放。';
+  $('rd').textContent=(ri+1)+' / '+ROUNDS;$('tot').textContent=fmt(total);gLayer.clearLayers();gmap.fitBounds(TW)}
+function submit(){if(!guess||locked)return;locked=true;const q=deck[ri],a=[q.lat,q.lng],d=km(guess,a),sc=Math.round(5000*Math.exp(-d/scale));total+=sc;log.push([q.name||'未命名地點',sc,d]);
+  L.polyline([guess,a],{color:'#ff5a1f',weight:3,dashArray:'8 6'}).addTo(gLayer);L.circleMarker(a,{radius:11,color:'#fff',weight:3,fillColor:'#ff5a1f',fillOpacity:1}).addTo(gLayer);
+  gmap.fitBounds(L.latLngBounds([guess,a]).pad(.35),{maxZoom:16});
+  const r=$('res');r.innerHTML=`<h2>答案：${esc(q.name||'未命名地點')}</h2><div class="row"><div>距離<b class="num">${dist(d)}</b></div><div>得分<b class="num">${fmt(sc)}</b></div></div><div class="meter"><i style="width:0"></i></div>${q.note?'<p style="margin:0 0 14px">'+esc(q.note)+'</p>':''}<button id="nx">${ri+1<ROUNDS?'下一題':'看總成績'}</button>`;
+  r.style.display='block';requestAnimationFrame(()=>requestAnimationFrame(()=>r.querySelector('.meter i').style.width=(sc/50)+'%'));
+  $('tot').textContent=fmt(total);$('go').disabled=true;$('go').textContent='已猜測';$('hint').textContent='藍點是你的猜測，橘點是正確位置。';
+  $('nx').onclick=()=>{ri++;ri<ROUNDS?start():finish()};if(innerWidth<=960)r.scrollIntoView({behavior:'smooth',block:'start'})}
+function finish(){const max=ROUNDS*5000;let best=0;try{best=+localStorage.getItem('twgeo-best')||0;if(total>best)localStorage.setItem('twgeo-best',total)}catch(e){}
+  const q=total/max,b=$('endbox');b.innerHTML=`<h2 class="num">${fmt(total)}<span style="font-size:20px;color:var(--mut)"> / ${fmt(max)}</span></h2><p style="margin:0;color:var(--mut)">${best&&total>best?'新紀錄！之前最佳 '+fmt(best):q>.72?'在地達人！':q>.36?'很有方向感喔':'再接再厲！'}</p><table>${log.map(([n,sc,d])=>`<tr><td>${esc(n)}</td><td>${dist(d)}</td><td>${fmt(sc)}</td></tr>`).join('')}</table><button id="again">再玩一次</button>`;
+  $('end').style.display='flex';$('again').onclick=newGame;$('again').focus()}
+$('go').onclick=submit;
+
+/* ---------- 編輯器 ---------- */
+let emap=null,eLayer=null,active=null;
+function exifGPS(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+  while(o<v.byteLength-10){const m=v.getUint16(o),len=v.getUint16(o+2);
+    if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(t+p,le),u32=p=>v.getUint32(t+p,le);
+      const ifd=p=>{const n=u16(p),r={};for(let i=0;i<n;i++){const e=p+2+i*12;r[u16(e)]=e}return r};
+      const i0=ifd(u32(4));if(!i0[0x8825])return null;const g=ifd(u32(i0[0x8825]+8));if(!g[2]||!g[4])return null;
+      const rat=e=>{const off=u32(e+8);let s=0;for(let k=0;k<3;k++){const a=u32(off+k*8),b=u32(off+k*8+4);s+=(b?a/b:0)/60**k}return s};
+      const ref=e=>String.fromCharCode(v.getUint8(t+e+8));let la=rat(g[2]),lo=rat(g[4]);
+      if(g[1]&&ref(g[1])==='S')la=-la;if(g[3]&&ref(g[3])==='W')lo=-lo;return la||lo?[la,lo]:null}
+    if((m&0xFF00)!==0xFF00)return null;o+=2+len}}catch(e){}return null}
+const parseLL=s=>{const m=String(s).match(/(-?\d+(?:\.\d+)?)[\s,;，]+(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null};
+const ll2s=q=>ok(q)?q.lat.toFixed(6)+', '+q.lng.toFixed(6):'';
+async function addFiles(list){const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));let n=0;
+  for(const f of files){$('msg').textContent=`讀取中 ${n+1} / ${files.length}`;let g=null;try{g=exifGPS(await f.slice(0,262144).arrayBuffer())}catch(e){}
+    const id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);bank.push({id,file:f,url:URL.createObjectURL(f),name:f.name.replace(/\.[^.]+$/,''),note:'',lat:g?g[0]:null,lng:g?g[1]:null});active=id;n++}
+  $('msg').textContent=`已加入 ${n} 張照片`+(files.length?'':'（沒有可用的圖片）');renderCards()}
+function renderCards(){const box=$('cards');box.innerHTML='';
+  if(!bank.length)box.innerHTML='<div class="empty" style="background:var(--card);border-radius:12px;color:var(--mut)">還沒有照片。</div>';
+  bank.forEach(q=>{const d=document.createElement('div');d.className='pc'+(q.id===active?' act':'');d.dataset.id=q.id;
+    d.innerHTML=`<img alt=""><div class="f"><label>名稱（猜完才顯示）<input data-k="name"></label><label>經緯度（緯度, 經度）<input data-k="ll" inputmode="decimal" placeholder="例如 25.033580, 121.564460"></label><label>答案說明（選填）<input data-k="note"></label><div class="row"><span></span><button type="button" class="ghost" data-a="del">移除</button></div></div>`;
+    d.querySelector('img').src=q.url;d.querySelector('[data-k=name]').value=q.name;d.querySelector('[data-k=ll]').value=ll2s(q);d.querySelector('[data-k=note]').value=q.note;
+    const st=d.querySelector('.row span');st.className=ok(q)?'ok':'miss';st.textContent=ok(q)?'已設定位置':'尚未設定位置';box.appendChild(d)});drawE()}
+function drawE(){if(!emap)return;eLayer.clearLayers();bank.filter(ok).forEach(q=>{const a=q.id===active;L.circleMarker([q.lat,q.lng],{radius:a?11:7,color:'#fff',weight:2,fillColor:a?'#ff5a1f':'#1f5fbf',fillOpacity:1}).addTo(eLayer).on('click',()=>{active=q.id;renderCards()})});
+  const q=bank.find(x=>x.id===active);$('ehint').textContent=q?`點地圖設定「${q.name||'這張照片'}」的位置。`:'先在左邊選一張照片。'}
+$('cards').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c)return;const id=c.dataset.id;
+  if(e.target.dataset.a==='del'){bank=bank.filter(q=>q.id!==id);if(active===id)active=null;renderCards();return}
+  if(active!==id){active=id;document.querySelectorAll('.pc').forEach(x=>x.classList.toggle('act',x.dataset.id===id));drawE();const q=bank.find(x=>x.id===id);if(ok(q))emap.panTo([q.lat,q.lng])}});
+$('cards').addEventListener('change',e=>{const k=e.target.dataset.k,c=e.target.closest('.pc');if(!k||!c)return;const q=bank.find(x=>x.id===c.dataset.id);if(!q)return;
+  if(k==='ll'){const ll=parseLL(e.target.value);if(!e.target.value.trim()){q.lat=q.lng=null}else if(!ll){e.target.setCustomValidity('格式：緯度, 經度');e.target.reportValidity();return}else{q.lat=ll[0];q.lng=ll[1]}e.target.setCustomValidity('');renderCards()}
+  else q[k]=e.target.value.trim()});
+function openEd(on){$('ed').style.display=on?'block':'none';$('game').style.display=on?'none':'grid';$('edBtn').textContent=on?'回到遊戲':'編輯題庫';
+  if(on){if(!emap){emap=makeMap('emap');eLayer=L.layerGroup().addTo(emap);emap.on('click',e=>{const q=bank.find(x=>x.id===active);if(!q)return;q.lat=+e.latlng.lat.toFixed(6);q.lng=+e.latlng.lng.toFixed(6);renderCards()})}renderCards();setTimeout(()=>emap.invalidateSize(),0)}
+  else setTimeout(()=>gmap.invalidateSize(),0)}
+$('edBtn').onclick=()=>openEd($('ed').style.display!=='block');
+$('tryBtn').onclick=()=>{openEd(false);newGame()};
+const drop=$('drop');$('pick').onclick=()=>$('file').click();$('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+async function toJpeg(file){let src;try{src=await createImageBitmap(file)}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  const k=Math.min(1,2200/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+$('exBtn').onclick=async()=>{const miss=bank.filter(q=>!ok(q));if(miss.length&&!confirmMiss(miss.length))return;
+  if(!window.JSZip){$('msg').textContent='壓縮工具沒有載入，請確認網路後重新整理。';return}
+  const zip=new JSZip(),used=new Set(bank.filter(q=>!q.file).map(q=>q.img)),out=[];let i=0,fail=[];
+  for(const q of bank.filter(ok)){i++;$('msg').textContent=`處理照片 ${i}…`;let img=q.img;
+    if(q.file){let base=(q.name||'photo').replace(/[^\w\u4e00-\u9fff-]+/g,'_').slice(0,40)||'photo',n=base,k=2;while(used.has('photos/'+n+'.jpg'))n=base+'_'+k++;img='photos/'+n+'.jpg';used.add(img);
+      try{const b=await toJpeg(q.file);zip.file(img,b)}catch(e){fail.push(q.name);continue}}
+    out.push({img,lat:+q.lat.toFixed(6),lng:+q.lng.toFixed(6),name:q.name,note:q.note})}
+  zip.file('questions.js','window.QUESTIONS = '+JSON.stringify(out,null,2).replace(/</g,'\\u003c')+';\n');
+  const blob=await zip.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='題庫.zip';document.body.appendChild(a);a.click();a.remove();
+  $('msg').textContent=`已匯出 ${out.length} 題。把 zip 解壓縮到 index.html 所在的資料夾，覆蓋 questions.js 即可。`+(fail.length?` 無法處理：${fail.join('、')}（HEIC 請先轉成 JPG）`:'')+(miss.length?` 有 ${miss.length} 張沒設定位置，沒有匯出。`:'')};
+let armed=0;function confirmMiss(n){if(Date.now()-armed<6000)return true;armed=Date.now();$('msg').textContent=`有 ${n} 張照片還沒設定位置，不會被匯出。再按一次「匯出題庫」繼續。`;return false}
+
+newGame();
+if(!bank.length)$('lede').textContent='先按「編輯題庫」加入你的照片和位置，就能開始玩。';
+})();
+</script>
+</body>
+</html>
