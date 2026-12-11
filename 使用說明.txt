@@ -1,4 +1,4 @@
-台灣猜猜看 使用說明
+GEO107GUESS 使用說明
 
 檔案
   index.html     遊戲本體
